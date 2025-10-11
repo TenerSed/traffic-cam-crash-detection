@@ -13,7 +13,7 @@ socketio = SocketIO(app, async_mode='eventlet')
 
 UPLOAD_FOLDER = 'uploads'
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-MODEL_PATH = 'models/acc_detect3.pth'
+MODEL_PATH = 'models/acc_detect4.pth'
 FRAME_RATE_FOR_MODEL = 24
 
 CONFIDENCE_THRESHOLD = 85.0

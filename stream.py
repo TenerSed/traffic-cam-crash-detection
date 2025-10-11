@@ -11,7 +11,7 @@ import time
 app = Flask(__name__)
 socketio = SocketIO(app, async_mode='eventlet')
 
-MODEL_PATH = 'models/acc_detect3.pth'
+MODEL_PATH = 'models/acc_detect4.pth'
 FRAME_RATE_FOR_MODEL = 4
 
 #Streams extracted from https://chart.maryland.gov/TrafficCameras/GetTrafficCameras

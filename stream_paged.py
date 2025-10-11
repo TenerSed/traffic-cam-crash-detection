@@ -12,7 +12,7 @@ import time
 app = Flask(__name__)
 socketio = SocketIO(app, async_mode='eventlet')
 
-MODEL_PATH = 'models/accident_detection_model.pth'
+MODEL_PATH = 'models/acc_detect4.pth'
 FRAME_RATE_FOR_MODEL = 4
 
 CONFIDENCE_THRESHOLD = 85.0
