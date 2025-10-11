@@ -3,13 +3,15 @@ import os
 import cv2
 import torch
 import numpy as np
-from flask import Flask, render_template
-from flask_socketio import SocketIO, emit
+from flask import Flask, render_template, request
+from flask_socketio import SocketIO, emit, join_room, leave_room
+from flask_cors import CORS
 import eventlet
 import time
 
 app = Flask(__name__)
-socketio = SocketIO(app, async_mode='eventlet')
+CORS(app)
+socketio = SocketIO(app, async_mode='eventlet', cors_allowed_origins="*")
 
 MODEL_PATH = 'models/acc_detect4.pth'
 FRAME_RATE_FOR_MODEL = 4
@@ -85,17 +87,35 @@ def prediction_worker(camera_id, video_path):
 
                 latest_predictions[camera_id] = f"{prediction_label} ({confidence:.2f}%)"
 
+                # Emit real-time prediction to camera room
+                socketio.emit('prediction', {
+                    'camera_id': camera_id,
+                    'label': prediction_label,
+                    'confidence': round(confidence, 2),
+                    'prediction_text': f"{prediction_label} ({confidence:.2f}%)"
+                }, room=camera_id)
+
                 is_high_confidence_accident = (prediction_label == 'Accident' and confidence > CONFIDENCE_THRESHOLD)
                 if is_high_confidence_accident:
                     consecutive_accident_frames += 1
                 else:
                     if alert_sent:
-                        socketio.emit('alert_status', {'camera_id': camera_id, 'status': 'clear'})
+                        socketio.emit('alert', {
+                            'camera_id': camera_id,
+                            'status': 'clear',
+                            'alert': False
+                        }, room=camera_id)
                         alert_sent = False
                     consecutive_accident_frames = 0
 
                 if consecutive_accident_frames >= FRAME_THRESHOLD and not alert_sent:
-                    socketio.emit('alert_status', {'camera_id': camera_id, 'status': 'accident_detected', 'confidence': f"{confidence:.2f}%"})
+                    socketio.emit('alert', {
+                        'camera_id': camera_id,
+                        'status': 'accident_detected',
+                        'alert': True,
+                        'confidence': round(confidence, 2),
+                        'message': f"ACCIDENT DETECTED with {confidence:.2f}% confidence"
+                    }, room=camera_id)
                     alert_sent = True
             except Exception as e:
                 print(f"[ERROR] Error in prediction worker for {camera_id}: {e}")
@@ -153,11 +173,84 @@ def index():
 
 @socketio.on('connect')
 def handle_connect():
-    from flask import request
     sid = request.sid
     client_pages[sid] = 0
     print(f"[INFO] Client connected: {sid}. Set to page 0.")
+    emit('connection_response', {'status': 'connected', 'message': 'Successfully connected to server'})
     emit_page_data_for_client(sid)
+
+@socketio.on('join_camera')
+def handle_join_camera(data):
+    """
+    Client requests to join a specific camera and start receiving its updates
+    Expected data: {'camera_id': 'cam1'}
+    """
+    try:
+        camera_id = data.get('camera_id')
+
+        if not camera_id:
+            emit('error', {'message': 'Missing camera_id'})
+            return
+
+        # Find the camera in ALL_STREAMS
+        camera = next((s for s in ALL_STREAMS if s['id'] == camera_id), None)
+
+        if not camera:
+            emit('error', {'message': f'Camera {camera_id} not found'})
+            return
+
+        print(f'[WEBSOCKET] Client {request.sid} joining camera {camera_id}')
+
+        # Join the room for this camera
+        join_room(camera_id)
+
+        # Send video URL to client (the HLS stream URL)
+        emit('video_url', {
+            'camera_id': camera_id,
+            'url': camera['url'],
+            'type': 'hls'
+        })
+
+        # Send current prediction immediately
+        current_prediction = latest_predictions.get(camera_id, 'Initializing...')
+        emit('prediction', {
+            'camera_id': camera_id,
+            'prediction_text': current_prediction
+        })
+
+        emit('join_success', {
+            'camera_id': camera_id,
+            'message': f'Successfully joined camera {camera_id}'
+        })
+
+    except Exception as e:
+        print(f'[ERROR] Error in join_camera: {e}')
+        emit('error', {'message': str(e)})
+
+@socketio.on('leave_camera')
+def handle_leave_camera(data):
+    """
+    Client leaves a camera room
+    Expected data: {'camera_id': 'cam1'}
+    """
+    try:
+        camera_id = data.get('camera_id')
+
+        if not camera_id:
+            emit('error', {'message': 'Missing camera_id'})
+            return
+
+        print(f'[WEBSOCKET] Client {request.sid} leaving camera {camera_id}')
+        leave_room(camera_id)
+
+        emit('leave_success', {
+            'camera_id': camera_id,
+            'message': f'Successfully left camera {camera_id}'
+        })
+
+    except Exception as e:
+        print(f'[ERROR] Error in leave_camera: {e}')
+        emit('error', {'message': str(e)})
 
 @socketio.on('get_next_page')
 def handle_next_page():

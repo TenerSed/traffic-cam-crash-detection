@@ -1,5 +1,6 @@
 Flask
 Flask-SocketIO
+Flask-CORS
 eventlet
 numpy
 opencv-python
