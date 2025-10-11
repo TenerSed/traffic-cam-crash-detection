@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paged Camera Streams</title>
+    <!-- Using a simple, clean stylesheet for layout and appearance -->
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f9; color: #333; margin: 0; padding: 20px; }
+        h1 { text-align: center; color: #444; }
+        .controls { text-align: center; margin-bottom: 20px; }
+        .btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 0 10px;
+            transition: background-color 0.3s;
+        }
+        .btn:hover { background-color: #0056b3; }
+        .btn:disabled { background-color: #cccccc; cursor: not-allowed; }
+        .stream-container { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+        .stream-box {
+            width: 45%;
+            max-width: 640px;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 15px;
+        }
+        video {
+            width: 100%;
+            background-color: #000;
+            border-radius: 4px;
+        }
+        .info {
+            padding: 10px 0;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+        .prediction { color: #0056b3; }
+        .alert { color: #d9534f; font-weight: bold; }
+    </style>
+    <!-- HLS.js for playing HLS streams -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <!-- Socket.IO client -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+</head>
+<body>
+
+    <h1>Live Camera Monitoring (Paged)</h1>
+
+    <div class="controls">
+        <button id="prevBtn" class="btn">Previous</button>
+        <button id="nextBtn" class="btn">Next</button>
+    </div>
+
+    <div class="stream-container" id="streamContainer">
+        <!-- Camera stream boxes will be dynamically inserted here -->
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
+            const streamContainer = document.getElementById('streamContainer');
+            const nextBtn = document.getElementById('nextBtn');
+            const prevBtn = document.getElementById('prevBtn');
+
+            // Store Hls instances to manage them
+            let hlsInstances = {};
+
+            // --- SocketIO Event Handlers ---
+            socket.on('connect', () => {
+                console.log('Connected to server.');
+            });
+
+            socket.on('disconnect', () => {
+                console.log('Disconnected from server.');
+            });
+
+            socket.on('update_data', (data) => {
+                console.log('Received update:', data);
+                updatePage(data.streams, data.predictions);
+            });
+
+            socket.on('alert_status', (data) => {
+                console.log('Received alert:', data);
+                const predElement = document.getElementById(`pred-${data.camera_id}`);
+                if (predElement) {
+                    if (data.status === 'accident_detected') {
+                        predElement.classList.add('alert');
+                        predElement.textContent = `ACCIDENT DETECTED (${data.confidence})`;
+                    } else if (data.status === 'clear') {
+                        predElement.classList.remove('alert');
+                        // The regular prediction text will be updated by the 'update_data' event
+                    }
+                }
+            });
+
+            // --- UI Event Listeners ---
+            nextBtn.addEventListener('click', () => {
+                socket.emit('get_next_page');
+            });
+
+            prevBtn.addEventListener('click', () => {
+                socket.emit('get_previous_page');
+            });
+
+            // --- Helper Functions ---
+            function updatePage(streams, predictions) {
+                // Clear existing streams and HLS instances
+                streamContainer.innerHTML = '';
+                Object.values(hlsInstances).forEach(hls => hls.destroy());
+                hlsInstances = {};
+
+                if (!streams || streams.length === 0) {
+                    streamContainer.innerHTML = '<p>No streams to display.</p>';
+                    return;
+                }
+
+                streams.forEach(stream => {
+                    const streamId = stream.id;
+                    const streamUrl = stream.url;
+
+                    // Create the container for the video and its info
+                    const box = document.createElement('div');
+                    box.className = 'stream-box';
+                    box.id = `stream-${streamId}`;
+
+                    // Create video element
+                    const video = document.createElement('video');
+                    video.id = `video-${streamId}`;
+                    video.controls = true;
+
+                    // Create info elements
+                    const info = document.createElement('div');
+                    info.className = 'info';
+                    info.innerHTML = `<strong>Camera:</strong> ${streamId} | <span class="prediction" id="pred-${streamId}"></span>`;
+                    
+                    box.appendChild(video);
+                    box.appendChild(info);
+                    streamContainer.appendChild(box);
+
+                    // Update prediction text
+                    const predElement = document.getElementById(`pred-${streamId}`);
+                    if (predictions && predictions[streamId]) {
+                        predElement.textContent = predictions[streamId];
+                    }
+
+                    // Setup HLS.js
+                    if (Hls.isSupported()) {
+                        const hls = new Hls();
+                        hls.loadSource(streamUrl);
+                        hls.attachMedia(video);
+                        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                            video.play().catch(e => console.error('Autoplay was prevented.', e));
+                        });
+                        hlsInstances[streamId] = hls; // Store instance for later cleanup
+                    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                        // Native HLS support (e.g., Safari)
+                        video.src = streamUrl;
+                        video.addEventListener('loadedmetadata', () => {
+                            video.play().catch(e => console.error('Autoplay was prevented.', e));
+                        });
+                    }
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -19,7 +19,6 @@ FRAME_THRESHOLD = 12
 
 #Streams extracted from https://chart.maryland.gov/TrafficCameras/GetTrafficCameras
 
-# Store camera URLs in a dictionary for easy management
 LIVE_STREAMS = {
     "cam1": "https://strmr5.sha.maryland.gov/rtplive/a30072ac00a600250064d336c4235c0a/chunklist_w852268422.m3u8",
     "cam2": "https://strmr5.sha.maryland.gov/rtplive/f50078f800a600250064d336c4235c0a/chunklist_w1106858568.m3u8",
