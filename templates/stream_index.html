@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Camera Live Stream Analysis</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+        }
+        h1, h2 {
+            color: #333;
+            text-align: center;
+        }
+        #main-container {
+            max-width: 1600px;
+            margin: auto;
+        }
+        #streams-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+        .stream-wrapper {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            width: 700px;
+        }
+        .video-container {
+            border: 1px solid #ddd;
+            margin-top: 10px;
+            background: #000;
+        }
+        img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .prediction-container {
+            margin-top: 15px;
+            padding: 15px;
+            background: #e7e7e7;
+            border-radius: 5px;
+        }
+        .button-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .button {
+            background-color: #4CAF50;
+            border: none;
+            color: white;
+            padding: 15px 32px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-container">
+        <h1>Multi-Camera Live Traffic Analysis</h1>
+        
+        {% if not stream_started %}
+            <div class="button-container">
+                <form action="/start_stream" method="post">
+                    <button class="button" type="submit">Start Live Analysis</button>
+                </form>
+            </div>
+        {% else %}
+            <div id="streams-container">
+                <!-- Loop through the streams dictionary passed from the server -->
+                {% for cam_id, url in streams.items() %}
+                <div class="stream-wrapper">
+                    <h2>Live Feed: {{ cam_id }}</h2>
+                    <div class="video-container">
+                        <img src="{{ url_for('video_feed', camera_id=cam_id) }}" width="100%">
+                    </div>
+
+                    <h3>Model Prediction</h3>
+                    <div class="prediction-container">
+                        <!-- Use a unique ID for each prediction span -->
+                        <p><strong>Prediction:</strong> <span id="prediction-{{ cam_id }}">Waiting for data...</span></p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script type="text/javascript" charset="utf-8">
+        document.addEventListener('DOMContentLoaded', (event) => {
+            var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
+
+            socket.on('connect', function() {
+                console.log('Connected to server');
+            });
+
+            socket.on('prediction', function(msg) {
+                // msg object now contains camera_id and prediction
+                console.log(`Prediction for ${msg.camera_id}: ${msg.prediction}`);
+                
+                // Find the correct span to update using the camera_id
+                const predictionElement = document.getElementById('prediction-' + msg.camera_id);
+                if (predictionElement) {
+                    predictionElement.innerHTML = msg.prediction;
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
