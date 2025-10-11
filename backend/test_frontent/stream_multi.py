@@ -14,9 +14,9 @@ CORS(app)
 socketio = SocketIO(app, async_mode='eventlet', cors_allowed_origins="*")
 
 MODEL_PATH = 'models/acc_detect4.pth'
-FRAME_RATE_FOR_MODEL = 4
+FRAME_RATE_FOR_MODEL = 8
 CONFIDENCE_THRESHOLD = 85.0
-FRAME_THRESHOLD = 12
+FRAME_THRESHOLD = 20
 
 ALL_STREAMS = [
     {"id": "cam1", "url": "https://strmr5.sha.maryland.gov/rtplive/a30072ac00a600250064d336c4235c0a/chunklist_w852268422.m3u8"},
@@ -59,6 +59,7 @@ def prediction_worker(camera_id, video_path):
     cap = cv2.VideoCapture(video_path)
     consecutive_accident_frames = 0
     alert_sent = False
+    last_accident_time = 0
     last_processed_time = time.time()
     frame_interval = 1 / FRAME_RATE_FOR_MODEL
 
@@ -99,23 +100,13 @@ def prediction_worker(camera_id, video_path):
                 if is_high_confidence_accident:
                     consecutive_accident_frames += 1
                 else:
-                    if alert_sent:
-                        socketio.emit('alert', {
-                            'camera_id': camera_id,
-                            'status': 'clear',
-                            'alert': False
-                        }, room=camera_id)
+                    if alert_sent and (time.time() - last_accident_time) > 3.0:
+                        socketio.emit('alert_status', {'camera_id': camera_id, 'status': 'clear'})
                         alert_sent = False
                     consecutive_accident_frames = 0
 
                 if consecutive_accident_frames >= FRAME_THRESHOLD and not alert_sent:
-                    socketio.emit('alert', {
-                        'camera_id': camera_id,
-                        'status': 'accident_detected',
-                        'alert': True,
-                        'confidence': round(confidence, 2),
-                        'message': f"ACCIDENT DETECTED with {confidence:.2f}% confidence"
-                    }, room=camera_id)
+                    socketio.emit('alert_status', {'camera_id': camera_id, 'status': 'accident_detected', 'confidence': f"{confidence:.2f}%"})
                     alert_sent = True
             except Exception as e:
                 print(f"[ERROR] Error in prediction worker for {camera_id}: {e}")
