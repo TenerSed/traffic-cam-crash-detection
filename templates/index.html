@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video File Analysis</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+        }
+        h1, h2, h3 {
+            color: #333;
+        }
+        #container {
+            max-width: 800px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        #video-container {
+            border: 1px solid #ddd;
+            margin-top: 20px;
+            background: #000;
+        }
+        img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .status-container, .live-prediction-container {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            transition: background-color 0.5s ease;
+        }
+        .live-prediction-container {
+            background-color: #f8f9fa;
+        }
+        .status-normal {
+            background-color: #e7e7e7;
+            color: #333;
+        }
+        .status-alert {
+            background-color: #d9534f; /* Red */
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="container">
+        <h1>Video File Analysis</h1>
+        
+        <h2>Upload Video</h2>
+        <form action="/upload" method="post" enctype="multipart/form-data">
+            <input type="file" name="file">
+            <input type="submit" value="Upload and Process">
+        </form>
+
+        {% if video_path %}
+            <h2>Live Feed</h2>
+            <div id="video-container">
+                <img src="{{ url_for('video_feed', video_path=video_path) }}" width="100%">
+            </div>
+
+            <h3>Official Status</h3>
+            <div id="status-container" class="status-container status-normal">
+                <p><span id="status">Status: Normal</span></p>
+            </div>
+
+            <h3>Live Prediction</h3>
+            <div class="live-prediction-container">
+                <p><span id="live-prediction">Waiting for data...</span></p>
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script type="text/javascript" charset="utf-8">
+        document.addEventListener('DOMContentLoaded', (event) => {
+            var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
+
+            socket.on('connect', function() {
+                console.log('Connected to server');
+            });
+
+            // Listener for the stateful alert status
+            socket.on('alert_status', function(msg) {
+                console.log(`Alert status: ${msg.status}`);
+                
+                const statusElement = document.getElementById('status');
+                const statusContainer = document.getElementById('status-container');
+
+                if (statusElement && statusContainer) {
+                    if (msg.status === 'accident_detected') {
+                        statusElement.innerHTML = `ACCIDENT DETECTED (Confidence: ${msg.confidence})`;
+                        statusContainer.classList.remove('status-normal');
+                        statusContainer.classList.add('status-alert');
+                    } else if (msg.status === 'clear') {
+                        statusElement.innerHTML = 'Status: Normal';
+                        statusContainer.classList.remove('status-alert');
+                        statusContainer.classList.add('status-normal');
+                    }
+                }
+            });
+
+            // Listener for the continuous, live predictions
+            socket.on('prediction', function(msg) {
+                const livePredictionElement = document.getElementById('live-prediction');
+                if (livePredictionElement) {
+                    livePredictionElement.innerHTML = msg.prediction;
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
