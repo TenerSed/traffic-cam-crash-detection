@@ -70,6 +70,11 @@ def register_socket_events(socketio, camera_service):
             else:
                 # Uploaded video
                 if not video_source:
+                    existing_info = camera_service.get_camera_info(camera_id)
+                    if existing_info and existing_info.get('url'):
+                        video_source = existing_info['url']
+
+                if not video_source:
                     emit('error', {'message': 'Missing video_source for uploaded video'})
                     return
 

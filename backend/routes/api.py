@@ -3,10 +3,13 @@ REST API routes for the accident detection backend
 """
 import os
 import cv2
-from flask import Blueprint, request, jsonify, Response
+from pathlib import Path
+from flask import Blueprint, request, jsonify, Response, send_file
 from werkzeug.utils import secure_filename
-from config import UPLOAD_FOLDER, LIVE_STREAMS
+from config import UPLOAD_FOLDER, LIVE_STREAMS, DEMO_FOLDER, EMERGENCY_AUDIO_FOLDER
 from detection import detector
+
+DEMO_VIDEO_EXTENSIONS = {'.mp4', '.mov', '.mkv', '.avi'}
 
 
 def create_api_blueprint(camera_service, socketio):
@@ -48,6 +51,129 @@ def create_api_blueprint(camera_service, socketio):
             'cameras': cameras,
             'count': len(cameras)
         })
+
+    def resolve_demo_path(camera_id):
+        """Resolve a demo camera ID to an absolute file path."""
+        demo_dir = Path(DEMO_FOLDER)
+        if not demo_dir.exists():
+            return None
+
+        normalized_id = camera_id.replace("demo_", "", 1)
+        for video_path in demo_dir.iterdir():
+            if not video_path.is_file():
+                continue
+            if video_path.suffix.lower() not in DEMO_VIDEO_EXTENSIONS:
+                continue
+            if video_path.stem == normalized_id or f"demo_{video_path.stem}" == camera_id:
+                return video_path.resolve()
+        return None
+
+    @api.route('/emergency-call/audio/<filename>', methods=['GET'])
+    def get_emergency_audio(filename):
+        """Serve generated ElevenLabs audio for Twilio playback."""
+        audio_path = Path(EMERGENCY_AUDIO_FOLDER) / filename
+
+        if not audio_path.exists():
+            return jsonify({'error': 'Audio file not found'}), 404
+
+        return send_file(
+            str(audio_path),
+            mimetype='audio/mpeg',
+            as_attachment=False,
+            download_name=audio_path.name,
+            conditional=True,
+            max_age=0,
+        )
+
+    @api.route('/demo', methods=['GET'])
+    def get_demo_streams():
+        """
+        Enumerate available demo videos.
+
+        Returns:
+            {
+                'streams': [
+                    {
+                        'id': 'demo_camera1',
+                        'type': 'demo',
+                        'location': 'Demo Clip 1',
+                        'filename': 'camera1.mp4',
+                        'stream_url': '/api/video_feed/demo_camera1',
+                        'file_url': '/api/demo/demo_camera1/file'
+                    },
+                ],
+                'count': 3
+            }
+        """
+        try:
+            demo_dir = Path(DEMO_FOLDER)
+
+            if not demo_dir.exists():
+                return jsonify({'streams': [], 'count': 0})
+
+            streams = []
+            for index, video_path in enumerate(sorted(demo_dir.iterdir()), start=1):
+                if not video_path.is_file() or video_path.suffix.lower() not in DEMO_VIDEO_EXTENSIONS:
+                    continue
+
+                camera_id = f"demo_{video_path.stem}"
+                location = f"Demo Clip {index}"
+
+                streams.append({
+                    'id': camera_id,
+                    'type': 'demo',
+                    'location': location,
+                    'filename': video_path.name,
+                    'stream_url': f"/api/video_feed/{camera_id}",
+                    'file_url': f"/api/demo/{camera_id}/file"
+                })
+
+            return jsonify({
+                'streams': streams,
+                'count': len(streams)
+            })
+        except Exception as exc:
+            print(f"[ERROR] Failed to load demo streams: {exc}")
+            return jsonify({'error': 'Failed to load demo streams'}), 500
+
+    @api.route('/demo/<camera_id>/start', methods=['POST'])
+    def start_demo_stream(camera_id):
+        """Start or restart processing for a demo video."""
+        try:
+            video_path = resolve_demo_path(camera_id)
+            if not video_path:
+                return jsonify({'error': 'Demo video not found'}), 404
+
+            already_active = camera_id in camera_service.get_active_cameras()
+            started = camera_service.start_camera_session(camera_id, video_source=str(video_path))
+
+            if not started:
+                return jsonify({'error': f'Failed to start processing for {camera_id}'}), 500
+
+            status = "running" if already_active else "started"
+            return jsonify({
+                'camera_id': camera_id,
+                'status': status
+            }), 200
+        except Exception as exc:
+            print(f"[ERROR] Failed to start demo stream {camera_id}: {exc}")
+            return jsonify({'error': 'Failed to start demo stream'}), 500
+
+    @api.route('/demo/<camera_id>/file', methods=['GET'])
+    def download_demo_file(camera_id):
+        """Serve the raw demo video file for playback/download."""
+        target_path = resolve_demo_path(camera_id)
+        if not target_path:
+            return jsonify({'error': 'Demo video not found'}), 404
+
+        return send_file(
+            str(target_path),
+            mimetype='video/mp4',
+            as_attachment=False,
+            download_name=target_path.name,
+            conditional=True,
+            max_age=0
+        )
 
     @api.route('/upload', methods=['POST'])
     def upload_video():

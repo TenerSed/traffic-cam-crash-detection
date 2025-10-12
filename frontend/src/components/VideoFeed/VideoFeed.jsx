@@ -18,79 +18,11 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
   const { videoUrl, isConnected, latestPrediction, isAlerted: hookIsAlerted } = useStreamConnection(
     stream.id,
     streamType,
-    onCrashDetected,
-    {
-      location: stream.location,
-      shouldConnect: !isDemo || hasStartedProcessing,
-    }
+    onCrashDetected
   );
 
-  const livePrediction = latestPrediction
-    ? {
-        ...latestPrediction,
-        label: "No Accident",
-        text: "No accidents detected",
-      }
-    : isConnected
-      ? {
-          label: "No Accident",
-          confidence: 100,
-          text: "No accidents detected",
-        }
-      : null;
-  const displayPrediction = streamType === "live" ? livePrediction : latestPrediction;
-
   // Use the alerted status from the hook (real-time from backend)
-  const alertStatus = streamType === "live" ? false : (isAlerted || hookIsAlerted);
-  const statusClass = isDemo
-    ? hasStartedProcessing
-      ? styles.demoActive
-      : styles.demo
-    : isConnected
-      ? styles.online
-      : styles.offline;
-  const statusLabel = isDemo
-    ? hasStartedProcessing
-      ? "ANALYZING"
-      : "READY"
-    : isConnected
-      ? "LIVE"
-      : "OFFLINE";
-
-  useEffect(() => {
-    setIsPlaying(false);
-    setHasStartedProcessing(false);
-    setIsStartingDemo(false);
-    setStartError(null);
-  }, [stream.id]);
-
-  useEffect(() => {
-    if (!isDemo || !videoRef.current) {
-      return;
-    }
-
-    const video = videoRef.current;
-
-    if (demoSource && video.src !== demoSource) {
-      video.src = demoSource;
-      video.load();
-    }
-
-    const handlePlay = () => setIsPlaying(true);
-    const handlePause = () => setIsPlaying(false);
-    const handleEnded = () => setIsPlaying(false);
-
-    video.addEventListener("play", handlePlay);
-    video.addEventListener("pause", handlePause);
-    video.addEventListener("ended", handleEnded);
-    setIsPlaying(false);
-
-    return () => {
-      video.removeEventListener("play", handlePlay);
-      video.removeEventListener("pause", handlePause);
-      video.removeEventListener("ended", handleEnded);
-    };
-  }, [isDemo, demoSource, stream.id]);
+  const alertStatus = isAlerted || hookIsAlerted;
 
   // Setup HLS video player when URL changes
   useEffect(() => {

@@ -34,12 +34,40 @@ class APIService {
         };
       }
 
-      // For demo/other types, use original endpoint
+      if (type === "demo") {
+        const url = `${this.getBackendURL()}/api/demo`;
+        const response = await axios.get(url);
+
+        const streams = (response.data.streams || []).map((stream, index) => ({
+          id: stream.id,
+          location: stream.location || `Demo Clip ${index + 1}`,
+          url: `${this.getBackendURL()}${stream.file_url}`,
+          fileUrl: `${this.getBackendURL()}${stream.file_url}`,
+          streamUrl: `${this.getBackendURL()}${stream.stream_url}`,
+          filename: stream.filename,
+          type: stream.type || "demo",
+        }));
+
+        return { streams };
+      }
+
+      // Fallback for other stream types
       const url = `${this.getBackendURL()}/${type}`;
       const response = await axios.get(url);
       return response.data;
     } catch (error) {
       console.error(`Failed to fetch ${type} streams:`, error);
+      throw error;
+    }
+  }
+
+  async startDemoStream(cameraId) {
+    try {
+      const url = `${this.getBackendURL()}/api/demo/${cameraId}/start`;
+      const response = await axios.post(url);
+      return response.data;
+    } catch (error) {
+      console.error(`Failed to start demo stream ${cameraId}:`, error);
       throw error;
     }
   }
