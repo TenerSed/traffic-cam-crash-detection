@@ -1,107 +1,79 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { wsService } from "../services/websocket.service";
 
-const SOCKET_ENABLED_TYPES = new Set(["live", "demo"]);
-
-export const useStreamConnection = (streamId, streamType, onCrashDetected, streamMeta = {}) => {
+export const useStreamConnection = (streamId, streamType, onCrashDetected) => {
   const [videoUrl, setVideoUrl] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [latestPrediction, setLatestPrediction] = useState(null);
   const [isAlerted, setIsAlerted] = useState(false);
 
   const handlersRegistered = useRef(false);
-  const streamLocation = streamMeta?.location;
-  const shouldConnect = streamMeta?.shouldConnect ?? streamType === "live";
 
   useEffect(() => {
-    if (!streamId || !SOCKET_ENABLED_TYPES.has(streamType)) {
-      return;
-    }
+    if (!streamId || streamType !== "live") return;
 
-    if (!shouldConnect) {
-      if (handlersRegistered.current) {
-        wsService.leaveCamera(streamId);
-        handlersRegistered.current = false;
-      }
-      if (streamType !== "live") {
-        setVideoUrl(null);
-      }
-      setIsConnected(false);
-      setLatestPrediction(null);
-      setIsAlerted(false);
-      return;
-    }
-
+    // Connect to Socket.IO on first mount
     if (!wsService.isConnected()) {
       wsService.connect();
     }
 
+    // Wait a bit for connection, then join camera
     const connectTimer = setTimeout(() => {
-      const currentlyConnected = wsService.isConnected();
-      setIsConnected(currentlyConnected);
+      setIsConnected(wsService.isConnected());
 
       if (!handlersRegistered.current) {
         handlersRegistered.current = true;
 
+        // Join the camera with event handlers
         wsService.joinCamera(streamId, {
           onVideoUrl: (data) => {
-            if (streamType === "live") {
-              console.log(`📹 Video URL for ${streamId}:`, data.url);
-              setVideoUrl(data.url);
-              setIsConnected(true);
-            }
+            console.log(`📹 Video URL for ${streamId}:`, data.url);
+            setVideoUrl(data.url);
           },
 
           onPrediction: (data) => {
-            const prediction = {
+            // Update latest prediction for display
+            setLatestPrediction({
               label: data.label,
               confidence: data.confidence,
               text: data.prediction_text,
-            };
-            setLatestPrediction(prediction);
+            });
           },
 
           onAlert: (data) => {
             if (data.alert) {
+              // Accident detected!
               console.log(`🚨 CRASH DETECTED on ${streamId}:`, data);
+
               setIsAlerted(true);
 
-              if (streamType === "demo" && typeof onCrashDetected === "function") {
+              // Call parent crash handler
+              if (onCrashDetected) {
                 onCrashDetected({
                   stream_id: streamId,
-                  timestamp: new Date().toISOString(),
-                  location: streamLocation || streamId,
-                  description: data.message || "Accident detected by AI model.",
                   confidence: data.confidence,
-                  status: data.status,
+                  message: data.message,
+                  timestamp: Date.now(),
+                  type: "crash_detected",
                 });
               }
             } else {
+              // Alert cleared
               console.log(`✅ Alert cleared for ${streamId}`);
               setIsAlerted(false);
             }
           },
         });
-
-        if (streamType === "demo") {
-          setIsConnected(true);
-        }
       }
-    }, 400);
+    }, 500);
 
+    // Cleanup on unmount
     return () => {
       clearTimeout(connectTimer);
-      if (handlersRegistered.current) {
-        wsService.leaveCamera(streamId);
-        handlersRegistered.current = false;
-      }
-      if (streamType !== "live") {
-        setVideoUrl(null);
-      }
-      setLatestPrediction(null);
-      setIsAlerted(false);
+      wsService.leaveCamera(streamId);
+      handlersRegistered.current = false;
     };
-  }, [streamId, streamType, onCrashDetected, streamLocation, shouldConnect]);
+  }, [streamId, streamType, onCrashDetected]);
 
   return {
     videoUrl,

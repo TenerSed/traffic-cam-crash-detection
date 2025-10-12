@@ -1,19 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useEffect } from "react";
 import Hls from "hls.js";
 import { useStreamConnection } from "../../hooks/useStreamConnection";
-import { apiService } from "../../services/api.service";
 import styles from "./VideoFeed.module.css";
 
 export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAlerted }) => {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [hasStartedProcessing, setHasStartedProcessing] = useState(false);
-  const [isStartingDemo, setIsStartingDemo] = useState(false);
-  const [startError, setStartError] = useState(null);
-
-  const isDemo = streamType === "demo";
-  const demoSource = isDemo ? stream.fileUrl || stream.url : null;
 
   const { videoUrl, isConnected, latestPrediction, isAlerted: hookIsAlerted } = useStreamConnection(
     stream.id,
@@ -96,93 +88,20 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
     };
   }, [videoUrl, stream.id, streamType]);
 
-  const handleDemoPlay = async (event) => {
-    if (!isDemo || !videoRef.current) {
-      return;
-    }
-
-    event.stopPropagation();
-
-    setStartError(null);
-
-    try {
-      if (!hasStartedProcessing && !isStartingDemo) {
-        setIsStartingDemo(true);
-        await apiService.startDemoStream(stream.id);
-        setHasStartedProcessing(true);
-      }
-    } catch (error) {
-      console.error(`Failed to start demo processing for ${stream.id}:`, error);
-      setStartError("Failed to start AI analysis. Please try again.");
-      setIsStartingDemo(false);
-      return;
-    }
-
-    setIsStartingDemo(false);
-
-    const playPromise = videoRef.current.play();
-    if (playPromise?.catch) {
-      playPromise.catch((err) => {
-        console.error(`Failed to play demo ${stream.id}:`, err);
-      });
-    }
-  };
-
   return (
     <div
-      className={`${styles.container} ${isDemo ? styles.demoContainer : ""} ${
-        alertStatus ? styles.alerted : ""
-      }`}
-      onClick={() => {
-        if (!isDemo) {
-          onSelect(stream);
-        }
-      }}
+      className={`${styles.container} ${alertStatus ? styles.alerted : ""}`}
+      onClick={() => onSelect(stream)}
     >
       <div className={styles.header}>
         <span className={styles.cameraId}>CAM-{stream.id}</span>
-        <span className={`${styles.statusBadge} ${statusClass}`}>
-          ● {statusLabel}
+        <span className={`${styles.statusBadge} ${isConnected ? styles.online : styles.offline}`}>
+          ● {isConnected ? "LIVE" : "OFFLINE"}
         </span>
       </div>
 
       <div className={styles.videoArea}>
-        {isDemo ? (
-          demoSource ? (
-            <>
-              <video
-                ref={videoRef}
-                className={styles.videoFrame}
-                playsInline
-                controls
-                preload="metadata"
-              />
-              {!isPlaying && (
-                <button
-                  type="button"
-                  className={styles.playOverlay}
-                  onClick={handleDemoPlay}
-                  disabled={isStartingDemo}
-                >
-                  <span className={styles.playIcon}>
-                    {isStartingDemo ? "…" : "▶"}
-                  </span>
-                  <span className={styles.playLabel}>
-                    {isStartingDemo ? "Starting..." : "Play Demo"}
-                  </span>
-                </button>
-              )}
-              {startError && (
-                <div className={styles.demoError}>{startError}</div>
-              )}
-            </>
-          ) : (
-            <div className={styles.loadingState}>
-              <div className={styles.loader}></div>
-              <span>DEMO FOOTAGE UNAVAILABLE</span>
-            </div>
-          )
-        ) : streamType === "live" && videoUrl ? (
+        {streamType === "live" && videoUrl ? (
           <video
             ref={videoRef}
             className={styles.videoFrame}
@@ -198,13 +117,13 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
         )}
 
         {/* Prediction overlay */}
-        {displayPrediction && (
+        {latestPrediction && (
           <div className={styles.predictionOverlay}>
             <span className={styles.predictionLabel}>
-              {displayPrediction.label}
+              {latestPrediction.label}
             </span>
             <span className={styles.predictionConfidence}>
-              {(displayPrediction.confidence).toFixed(1)}%
+              {(latestPrediction.confidence * 100).toFixed(1)}%
             </span>
           </div>
         )}
@@ -212,9 +131,9 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
 
       <div className={styles.footer}>
         <div className={styles.locationTag}>📍 {stream.location}</div>
-        {displayPrediction && (
+        {latestPrediction && (
           <div className={styles.statusText}>
-            {displayPrediction.text || displayPrediction.label}
+            {latestPrediction.text || latestPrediction.label}
           </div>
         )}
       </div>
