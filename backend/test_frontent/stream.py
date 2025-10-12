@@ -1,11 +1,7 @@
-import os
 import cv2
 import torch
-import numpy as np
-from flask import Flask, render_template, Response, request, redirect, url_for
-from flask_socketio import SocketIO, emit
-import threading
-import eventlet
+from flask import Flask, render_template, Response, redirect, url_for
+from flask_socketio import SocketIO
 import time
 
 app = Flask(__name__)
@@ -31,6 +27,7 @@ import torchvision.transforms as transforms
 from PIL import Image
 
 def define_model(num_classes=2):
+    # defines the model architecture
     model = resnet50(weights=None)
     num_ftrs = model.fc.in_features
     model.fc = nn.Linear(num_ftrs, num_classes)
@@ -51,6 +48,7 @@ model.to(device)
 model.eval()
 
 def process_video(camera_id, video_path):
+    # processes a video stream, sending predictions with a camera_id
     """Processes a video stream, sending predictions with a camera_id."""
     print(f"[INFO] Starting to process video for {camera_id} from: {video_path}")
     cap = cv2.VideoCapture(video_path)

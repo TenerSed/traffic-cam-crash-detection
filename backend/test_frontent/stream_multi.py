@@ -1,5 +1,3 @@
-
-import os
 import cv2
 import torch
 import numpy as np
@@ -36,6 +34,7 @@ import torchvision.transforms as transforms
 from PIL import Image
 
 def define_model(num_classes=2):
+    # defines the model architecture
     model = resnet50(weights=None)
     num_ftrs = model.fc.in_features
     model.fc = nn.Linear(num_ftrs, num_classes)
@@ -128,6 +127,7 @@ def live_prediction_emitter():
         socketio.sleep(1)
 
 def get_paged_streams(page_index):
+    # gets the streams for a specific page
     start_index = page_index * 2
     return ALL_STREAMS[start_index : start_index + 2]
 
@@ -148,6 +148,7 @@ def emit_page_data_for_client(sid):
 
 background_workers_started = False
 def start_background_workers():
+    # starts the background workers for video processing
     global background_workers_started
     if background_workers_started: return
     background_workers_started = True
@@ -159,11 +160,14 @@ def start_background_workers():
 
 @app.route('/')
 def index():
+    # renders the main page
     start_background_workers()
     return render_template('stream_multi_index.html')
 
 @socketio.on('connect')
 def handle_connect():
+    # handles new client connections
+    from flask import request
     sid = request.sid
     client_pages[sid] = 0
     print(f"[INFO] Client connected: {sid}. Set to page 0.")
@@ -245,6 +249,7 @@ def handle_leave_camera(data):
 
 @socketio.on('get_next_page')
 def handle_next_page():
+    # handles request for the next page of streams
     from flask import request
     sid = request.sid
     if sid in client_pages:
@@ -254,6 +259,7 @@ def handle_next_page():
 
 @socketio.on('get_previous_page')
 def handle_previous_page():
+    # handles request for the previous page of streams
     from flask import request
     sid = request.sid
     if sid in client_pages:
@@ -266,6 +272,7 @@ def handle_previous_page():
 
 @socketio.on('disconnect')
 def handle_disconnect():
+    # handles client disconnections
     from flask import request
     sid = request.sid
     if sid in client_pages:
