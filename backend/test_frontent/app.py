@@ -171,7 +171,7 @@ def process_video_for_camera(camera_id, video_path):
 @socketio.on('connect')
 def handle_connect():
     """Handle client connection"""
-    print(f'[WEBSOCKET] Client connected: {request.sid}')
+    print(f'[WEBSOCKET] Client connected123: {request.sid}')
     emit('connection_response', {'status': 'connected', 'message': 'Successfully connected to server'})
 
 

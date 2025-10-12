@@ -56,7 +56,7 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
         });
       });
 
-      hls.on(Hls.Events.ERROR, (_event, data) => {
+      hls.on(Hls.Events.ERROR, (event, data) => {
         if (data.fatal) {
           console.error(`❌ Fatal HLS error for ${stream.id}:`, data);
           switch (data.type) {

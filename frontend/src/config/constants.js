@@ -8,11 +8,11 @@ export const APP_CONFIG = {
 
 export const API_ENDPOINTS = {
   backend: {
-    local: "http://localhost:5001",  // Updated to match new Flask backend
+    local: "http://0.0.0.0:5001",
     production: "https://crashwatch-backend.onrender.com",
   },
   aiService: {
-    local: "http://localhost:5053",
+    local: "http://0.0.0.0:5001",
     production: "http://localhost:5053",
   },
 };

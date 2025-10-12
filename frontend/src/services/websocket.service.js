@@ -7,6 +7,7 @@ class WebSocketService {
     this.cameraHandlers = new Map(); // Store handlers per camera
     this.joinedCameras = new Set(); // Track which cameras we've joined
     this.useLocalEnvironment = true;
+    this.isConnecting = false;
   }
 
   getBaseURL() {
@@ -16,8 +17,30 @@ class WebSocketService {
   }
 
   connect() {
-    if (this.socket?.connected) {
-      console.log("✅ Socket already connected");
+    if (this.socket) {
+      console.log(
+        "🔍 Socket state",
+        "connected:", this.socket.connected,
+        "disconnected:", this.socket.disconnected,
+        "isConnecting:", this.isConnecting
+      );
+
+      if (this.socket.connected) {
+        console.log("✅ Socket already connected");
+        return;
+      }
+
+      if (this.isConnecting) {
+        console.log("⏳ Socket connection already in progress");
+        return;
+      }
+
+      if (this.socket.disconnected) {
+        console.log("🔄 Reconnecting existing Socket.IO instance");
+        this.isConnecting = true;
+        this.socket.connect();
+      }
+
       return;
     }
 
@@ -29,14 +52,18 @@ class WebSocketService {
       reconnection: true,
       reconnectionAttempts: 5,
       reconnectionDelay: 3000,
+      autoConnect: false,
     });
 
     this.setupGlobalHandlers();
+    this.isConnecting = true;
+    this.socket.connect();
   }
 
   setupGlobalHandlers() {
     this.socket.on("connect", () => {
       console.log("✅ Socket.IO connected!");
+      this.isConnecting = false;
 
       // Rejoin all previously joined cameras
       this.joinedCameras.forEach((cameraId) => {
@@ -44,8 +71,14 @@ class WebSocketService {
       });
     });
 
+    this.socket.on("connect_error", (error) => {
+      console.error("❌ Socket.IO connection error:", error?.message ?? error);
+      this.isConnecting = false;
+    });
+
     this.socket.on("disconnect", () => {
       console.log("❌ Socket.IO disconnected");
+      this.isConnecting = false;
     });
 
     this.socket.on("connection_response", (data) => {
@@ -147,6 +180,7 @@ class WebSocketService {
       this.socket = null;
       this.cameraHandlers.clear();
       this.joinedCameras.clear();
+      this.isConnecting = false;
     }
   }
 
@@ -171,4 +205,18 @@ class WebSocketService {
   }
 }
 
-export const wsService = new WebSocketService();
+
+let wsServiceSingleton;
+
+if (typeof window !== "undefined") {
+  if (window.__CRASHWATCH_WS_SERVICE__) {
+    wsServiceSingleton = window.__CRASHWATCH_WS_SERVICE__;
+  } else {
+    wsServiceSingleton = new WebSocketService();
+    window.__CRASHWATCH_WS_SERVICE__ = wsServiceSingleton;
+  }
+} else {
+  wsServiceSingleton = new WebSocketService();
+}
+
+export const wsService = wsServiceSingleton;
