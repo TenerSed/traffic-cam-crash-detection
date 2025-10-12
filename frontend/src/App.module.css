@@ -1,0 +1,6 @@
+.appContainer {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  height: calc(100vh - 60px);
+}

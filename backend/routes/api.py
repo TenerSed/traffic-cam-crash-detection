@@ -147,4 +147,61 @@ def create_api_blueprint(camera_service, socketio):
 
         return jsonify(camera_info)
 
+    @api.route('/emergency-call', methods=['POST'])
+    def emergency_call():
+        """
+        Initiate an AI-powered emergency dispatch call
+
+        Request body:
+        {
+            "camera_id": "cam1",
+            "location": "I-95 North @ MD-32",
+            "confidence": 95.5,
+            "timestamp": "2025-10-11 19:30:45",
+            "dispatch_number": "+15551234567"
+        }
+        """
+        from services.emergency_call_service import emergency_call_service
+
+        data = request.get_json()
+
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+
+        # Validate required fields
+        required_fields = ['camera_id', 'location', 'confidence', 'dispatch_number']
+        missing_fields = [field for field in required_fields if field not in data]
+
+        if missing_fields:
+            return jsonify({
+                'error': f'Missing required fields: {", ".join(missing_fields)}'
+            }), 400
+
+        # Validate dispatch number format
+        dispatch_number = data['dispatch_number']
+        if not dispatch_number.startswith('+') or len(dispatch_number) < 11:
+            return jsonify({
+                'error': 'Invalid phone number format. Must be in format +1XXXXXXXXXX'
+            }), 400
+
+        # Initiate emergency call
+        try:
+            result = emergency_call_service.initiate_emergency_call(
+                crash_data=data,
+                dispatch_number=dispatch_number
+            )
+
+            if result['success']:
+                return jsonify(result), 200
+            else:
+                return jsonify(result), 500
+
+        except Exception as e:
+            print(f"[ERROR] Emergency call failed: {e}")
+            return jsonify({
+                'success': False,
+                'error': str(e),
+                'message': 'Emergency call service error'
+            }), 500
+
     return api

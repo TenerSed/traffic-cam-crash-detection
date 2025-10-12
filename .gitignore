@@ -6,6 +6,11 @@ __pycache__/
 .Python
 env/
 venv/
+frontend/node_modules/
+
+# Environment variables
+.env
+backend/.env
 
 # Jupyter Notebook
 .ipynb_checkpoints

@@ -1,0 +1,78 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 32px;
+  border-bottom: 1px solid rgba(255, 69, 0, 0.2);
+  height: 60px;
+  background: rgba(26, 26, 26, 0.95);
+  backdrop-filter: blur(10px);
+  font-family: 'Poppins', sans-serif;
+}
+
+.brandName {
+  color: #ffffff;
+  font-size: 1.8rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #ff4500 0%, #ff8c00 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0;
+  transition: all 0.3s ease;
+}
+
+.brandName:hover {
+  transform: scale(1.05);
+}
+
+.linkGroup {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.navLink {
+  color: #e0e0e0;
+  text-decoration: none;
+  margin-left: 24px;
+  font-weight: 500;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  position: relative;
+  padding: 8px 16px;
+  border-radius: 8px;
+}
+
+.navLink::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 2px;
+  bottom: 0;
+  left: 50%;
+  background: linear-gradient(135deg, #ff4500 0%, #ff8c00 100%);
+  transition: all 0.3s ease;
+}
+
+.navLink:hover {
+  color: #ff4500;
+  background: rgba(255, 69, 0, 0.1);
+}
+
+.navLink:hover::after {
+  width: 100%;
+  left: 0;
+}
+
+.activeLink {
+  color: #ff4500 !important;
+  background: rgba(255, 69, 0, 0.15);
+}
+
+.activeLink::after {
+  width: 100%;
+  left: 0;
+}

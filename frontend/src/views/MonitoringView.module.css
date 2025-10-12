@@ -1,0 +1,356 @@
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap');
+
+.monitoringView {
+  width: 100%;
+  height: 100%;
+  background: #0a0a0a;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Rajdhani', sans-serif;
+}
+
+.controlBar {
+  padding: 16px 24px;
+  background: linear-gradient(180deg, #1a1a1a 0%, #0f0f0f 100%);
+  border-bottom: 2px solid rgba(255, 69, 0, 0.3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.viewInfo {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.viewLabel {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ff4500;
+  letter-spacing: 2px;
+}
+
+.cameraCount {
+  font-size: 0.9rem;
+  color: #999;
+  padding: 4px 12px;
+  background: rgba(255, 69, 0, 0.1);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 69, 0, 0.2);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.pageBtn {
+  padding: 8px 16px;
+  background: rgba(255, 69, 0, 0.1);
+  border: 2px solid #ff4500;
+  border-radius: 6px;
+  color: #ff4500;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-family: 'Rajdhani', sans-serif;
+}
+
+.pageBtn:hover {
+  background: #ff4500;
+  color: #fff;
+}
+
+.pageIndicator {
+  font-size: 0.9rem;
+  color: #999;
+  font-weight: 600;
+}
+
+.bottomControls {
+  padding: 20px 24px;
+  background: linear-gradient(0deg, #1a1a1a 0%, #0f0f0f 100%);
+  border-top: 2px solid rgba(255, 69, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+.disclaimer {
+  font-size: 0.85rem;
+  color: #999;
+  text-align: center;
+  padding: 12px 20px;
+  background: rgba(255, 165, 0, 0.1);
+  border: 1px solid rgba(255, 165, 0, 0.3);
+  border-radius: 6px;
+  max-width: 800px;
+  line-height: 1.5;
+}
+
+.videoGrid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  padding: 24px;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.feedContainer {
+  background: #1a1a1a;
+  border: 2px solid rgba(255, 69, 0, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  height: 280px;
+}
+
+.feedContainer:hover {
+  border-color: #ff4500;
+  transform: scale(1.02);
+  box-shadow: 0 8px 24px rgba(255, 69, 0, 0.3);
+}
+
+.alertActive {
+  border-color: #ff0000 !important;
+  animation: alertPulse 3s ease-out;
+}
+
+@keyframes alertPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 30px 10px rgba(255, 0, 0, 0.9);
+  }
+}
+
+.feedHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.6);
+  border-bottom: 1px solid rgba(255, 69, 0, 0.2);
+}
+
+.streamId {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ff8c00;
+  letter-spacing: 1px;
+}
+
+.status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+.statusLive {
+  background: rgba(74, 222, 128, 0.2);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+
+.video {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+.connecting {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: radial-gradient(circle, #1a1a1a 0%, #0a0a0a 100%);
+  color: #666;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.connectSpinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(255, 69, 0, 0.2);
+  border-top-color: #ff4500;
+  border-radius: 50%;
+  animation: rotate 1s linear infinite;
+}
+
+@keyframes rotate {
+  to { transform: rotate(360deg); }
+}
+
+.feedFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: rgba(0, 0, 0, 0.7);
+  border-top: 1px solid rgba(255, 69, 0, 0.2);
+}
+
+.location {
+  font-size: 0.85rem;
+  color: #ccc;
+  font-weight: 500;
+}
+
+.fpsIndicator {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #4ade80;
+  padding: 3px 8px;
+  background: rgba(74, 222, 128, 0.15);
+  border-radius: 4px;
+  border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+/* Empty View */
+.emptyView {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+  color: #666;
+  gap: 20px;
+}
+
+.loadingRing {
+  width: 80px;
+  height: 80px;
+  border: 6px solid rgba(255, 69, 0, 0.1);
+  border-top-color: #ff4500;
+  border-radius: 50%;
+  animation: rotate 1.2s linear infinite;
+}
+
+.emptyView h3 {
+  color: #999;
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.emptyView p {
+  color: #666;
+  font-size: 1rem;
+  margin: 0;
+}
+
+/* Focus Mode */
+.focusMode {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+}
+
+.focusHeader {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 24px;
+  background: #1a1a1a;
+  border-bottom: 2px solid rgba(255, 69, 0, 0.3);
+}
+
+.backBtn {
+  padding: 10px 20px;
+  background: rgba(255, 69, 0, 0.1);
+  border: 2px solid #ff4500;
+  border-radius: 6px;
+  color: #ff4500;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-family: 'Rajdhani', sans-serif;
+}
+
+.backBtn:hover {
+  background: #ff4500;
+  color: #fff;
+}
+
+.focusHeader h2 {
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.focusVideoContainer {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  padding: 20px;
+}
+
+.focusVideo {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 69, 0, 0.3);
+}
+
+.focusStats {
+  display: flex;
+  gap: 32px;
+  padding: 16px 24px;
+  background: #1a1a1a;
+  border-top: 2px solid rgba(255, 69, 0, 0.3);
+  justify-content: center;
+}
+
+.focusStats div {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #999;
+  letter-spacing: 1px;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .videoGrid {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .videoGrid {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .feedContainer {
+    height: 240px;
+  }
+
+  .controlBar {
+    flex-direction: column;
+    gap: 12px;
+  }
+}

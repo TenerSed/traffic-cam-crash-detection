@@ -1,0 +1,365 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+.wrapper {
+  position: relative;
+  width: 100%;
+  height: 90vh;
+  display: flex;
+  background: #000000;
+  font-family: 'Rajdhani', sans-serif;
+  overflow: hidden;
+}
+
+.backgroundGrid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image:
+    linear-gradient(rgba(255, 69, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 69, 0, 0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.leftPanel {
+  width: 35%;
+  background: linear-gradient(180deg, #0d0d0d 0%, #1a0a00 100%);
+  border-right: 3px solid #ff4500;
+  padding: 48px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  z-index: 1;
+  box-shadow: 8px 0 24px rgba(255, 69, 0, 0.2);
+}
+
+.logoSection {
+  text-align: center;
+  padding: 24px 0;
+  border-bottom: 2px solid rgba(255, 69, 0, 0.3);
+}
+
+.logoIcon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 16px;
+  background: linear-gradient(135deg, #ff4500, #ff8c00);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 30px rgba(255, 69, 0, 0.6);
+  animation: pulse 2s infinite;
+}
+
+.crashSymbol {
+  font-size: 3rem;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 30px rgba(255, 69, 0, 0.6); }
+  50% { transform: scale(1.05); box-shadow: 0 0 45px rgba(255, 69, 0, 0.9); }
+}
+
+.brandName {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: #ff4500;
+  margin: 0;
+  letter-spacing: 4px;
+  text-shadow: 0 0 20px rgba(255, 69, 0, 0.7);
+}
+
+.versionTag {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 16px;
+  background: rgba(255, 69, 0, 0.2);
+  border: 1px solid #ff4500;
+  color: #ff8c00;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  border-radius: 4px;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.statBox {
+  background: rgba(255, 69, 0, 0.08);
+  border: 2px solid rgba(255, 69, 0, 0.3);
+  border-radius: 8px;
+  padding: 20px 12px;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.statBox:hover {
+  background: rgba(255, 69, 0, 0.15);
+  border-color: #ff4500;
+  transform: translateY(-4px);
+}
+
+.statValue {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #ff4500;
+  margin-bottom: 4px;
+}
+
+.statLabel {
+  font-size: 0.85rem;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+}
+
+.capabilityDisplay {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.capabilityLabel {
+  font-size: 0.9rem;
+  color: #666;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.capabilityItem {
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  transition: all 0.5s ease;
+  opacity: 0.4;
+}
+
+.capabilityActive {
+  background: rgba(255, 69, 0, 0.12);
+  border-left-color: #ff4500;
+  opacity: 1;
+  box-shadow: 0 4px 16px rgba(255, 69, 0, 0.2);
+}
+
+.capabilityTitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.capabilityDetail {
+  font-size: 0.9rem;
+  color: #aaa;
+  line-height: 1.4;
+}
+
+.rightPanel {
+  flex: 1;
+  background: linear-gradient(180deg, #0a0a0a 0%, #050505 100%);
+  padding: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.commandCenter {
+  max-width: 700px;
+  width: 100%;
+}
+
+.statusBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: rgba(74, 222, 128, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  border-radius: 8px;
+  color: #4ade80;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 32px;
+}
+
+.statusDot {
+  width: 10px;
+  height: 10px;
+  background: #4ade80;
+  border-radius: 50%;
+  animation: blink 2s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.missionTitle {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 24px 0;
+  line-height: 1.2;
+}
+
+.missionDesc {
+  font-size: 1.15rem;
+  color: #bbb;
+  line-height: 1.7;
+  margin-bottom: 48px;
+}
+
+.actionGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+.actionCard {
+  position: relative;
+  background: linear-gradient(135deg, rgba(255, 69, 0, 0.1), rgba(0, 0, 0, 0.8));
+  border: 2px solid rgba(255, 69, 0, 0.3);
+  border-radius: 12px;
+  padding: 32px 24px;
+  cursor: pointer;
+  transition: all 0.4s ease;
+  text-align: left;
+  overflow: hidden;
+}
+
+.actionCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 69, 0, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.actionCard:hover::before {
+  left: 100%;
+}
+
+.actionCard:hover {
+  border-color: #ff4500;
+  transform: translateY(-8px);
+  box-shadow: 0 12px 32px rgba(255, 69, 0, 0.3);
+  background: linear-gradient(135deg, rgba(255, 69, 0, 0.2), rgba(0, 0, 0, 0.9));
+}
+
+.cardIcon {
+  font-size: 2.5rem;
+  margin-bottom: 16px;
+}
+
+.cardTitle {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #ff4500;
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+
+.cardDesc {
+  font-size: 0.95rem;
+  color: #999;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.cardArrow {
+  font-size: 1.5rem;
+  color: #ff4500;
+  transition: transform 0.3s;
+}
+
+.actionCard:hover .cardArrow {
+  transform: translateX(8px);
+}
+
+.techStack {
+  padding-top: 32px;
+  border-top: 1px solid rgba(255, 69, 0, 0.2);
+}
+
+.techLabel {
+  font-size: 0.8rem;
+  color: #666;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.techTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.techTags span {
+  padding: 6px 14px;
+  background: rgba(255, 69, 0, 0.1);
+  border: 1px solid rgba(255, 69, 0, 0.3);
+  border-radius: 20px;
+  font-size: 0.8rem;
+  color: #ff8c00;
+  font-weight: 600;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .wrapper {
+    flex-direction: column;
+  }
+
+  .leftPanel {
+    width: 100%;
+    border-right: none;
+    border-bottom: 3px solid #ff4500;
+  }
+
+  .rightPanel {
+    padding: 40px;
+  }
+
+  .actionGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .missionTitle {
+    font-size: 2rem;
+  }
+
+  .rightPanel {
+    padding: 32px 24px;
+  }
+}
