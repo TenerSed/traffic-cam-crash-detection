@@ -1,18 +1,14 @@
-import os
 import cv2
 import torch
-import numpy as np
-from flask import Flask, render_template, Response, request, redirect, url_for
-from flask_socketio import SocketIO, emit
-import threading
-import eventlet
+from flask import Flask, render_template, Response, redirect, url_for
+from flask_socketio import SocketIO
 import time
 
 app = Flask(__name__)
 socketio = SocketIO(app, async_mode='eventlet')
 
 MODEL_PATH = 'models/acc_detect4.pth'
-FRAME_RATE_FOR_MODEL = 4  # As requested, 4 FPS
+FRAME_RATE_FOR_MODEL = 4
 
 CONFIDENCE_THRESHOLD = 85.0
 FRAME_THRESHOLD = 12
@@ -35,6 +31,7 @@ from PIL import Image
 
 
 def define_model(num_classes=2):
+    # defines the model architecture
     model = resnet50(weights=None)
     num_ftrs = model.fc.in_features
     model.fc = nn.Linear(num_ftrs, num_classes)
@@ -58,6 +55,7 @@ model.to(device)
 model.eval()
 
 def process_video(camera_id, video_path):
+    # processes a video stream with stateful alerting and continuous prediction
     """Processes a video stream with stateful alerting and continuous prediction."""
     print(f"[INFO] Starting stateful processing for {camera_id} from: {video_path}")
     cap = cv2.VideoCapture(video_path)
@@ -127,6 +125,7 @@ def process_video(camera_id, video_path):
     print(f"[INFO] Finished processing video for {camera_id}.")
 
 def generate_frames(video_path):
+    # generates frames for the frontend video stream
     """Generates frames for the frontend video stream."""
     cap = cv2.VideoCapture(video_path)
     while cap.isOpened():
@@ -145,10 +144,12 @@ stream_started = False
 
 @app.route('/')
 def index():
+    # renders the main page
     return render_template('stream_better_index.html', streams=LIVE_STREAMS, stream_started=stream_started)
 
 @app.route('/start_stream', methods=['POST'])
 def start_stream():
+    # starts the background tasks for all cameras
     global stream_started
     if not stream_started:
         print("[INFO] Start stream request received. Starting background tasks for all cameras.")
@@ -159,6 +160,7 @@ def start_stream():
 
 @app.route('/video_feed/<camera_id>')
 def video_feed(camera_id):
+    # video streaming route
     if camera_id not in LIVE_STREAMS:
         return "Camera not found", 404
     return Response(generate_frames(LIVE_STREAMS[camera_id]),

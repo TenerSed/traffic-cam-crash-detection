@@ -1,12 +1,7 @@
-
-import os
 import cv2
 import torch
-import numpy as np
-from flask import Flask, render_template, Response, request, redirect, url_for
-from flask_socketio import SocketIO, emit
-import threading
-import eventlet
+from flask import Flask, render_template
+from flask_socketio import SocketIO
 import time
 
 app = Flask(__name__)
@@ -36,6 +31,7 @@ import torchvision.transforms as transforms
 from PIL import Image
 
 def define_model(num_classes=2):
+    # defines the model architecture
     model = resnet50(weights=None)
     num_ftrs = model.fc.in_features
     model.fc = nn.Linear(num_ftrs, num_classes)
@@ -56,6 +52,7 @@ model.to(device)
 model.eval()
 
 def prediction_worker(camera_id, video_path):
+    # continuously processes a video stream and updates its prediction data
     """Continuously processes a video stream and updates its prediction data."""
     print(f"[INFO] Starting prediction worker for {camera_id}")
     cap = cv2.VideoCapture(video_path)
@@ -117,6 +114,7 @@ def prediction_worker(camera_id, video_path):
         socketio.sleep(0.01)
 
 def get_paged_streams(page_index):
+    # returns the two streams for the current page
     """Returns the two streams for the current page."""
     start_index = page_index * 2
     if start_index >= len(ALL_STREAMS):
@@ -124,10 +122,10 @@ def get_paged_streams(page_index):
     return ALL_STREAMS[start_index : start_index + 2]
 
 def emit_current_page_data():
+    # emits the data for the currently visible page of cameras
     """Emits the data for the currently visible page of cameras."""
     global current_page_index
     
-    # index is within bounds
     num_pages = (len(ALL_STREAMS) + 1) // 2
     current_page_index = current_page_index % num_pages
 
@@ -146,6 +144,7 @@ def emit_current_page_data():
 
 @app.before_first_request
 def start_background_workers():
+    # starts the background workers for video processing
     print("[INFO] Starting background prediction workers for all cameras.")
     for stream in ALL_STREAMS:
         socketio.start_background_task(
@@ -156,17 +155,20 @@ def start_background_workers():
 
 @app.route('/paged')
 def paged_index():
+    # renders the main page for the paged stream view
     """Renders the main page for the paged stream view."""
     return render_template('stream_paged_index.html')
 
 @socketio.on('connect')
 def handle_connect():
+    # when a client connects, send them the first page of data
     """When a client connects, send them the first page of data."""
     print("[INFO] Client connected. Sending initial page data.")
     emit_current_page_data()
 
 @socketio.on('get_next_page')
 def handle_next_page():
+    # cycles to the next page of cameras
     """Cycles to the next page of cameras."""
     global current_page_index
     current_page_index += 1
@@ -175,6 +177,7 @@ def handle_next_page():
 
 @socketio.on('get_previous_page')
 def handle_previous_page():
+    # cycles to the previous page of cameras
     """Cycles to the previous page of cameras."""
     global current_page_index
     current_page_index -= 1
@@ -186,6 +189,7 @@ def handle_previous_page():
 
 @socketio.on('disconnect')
 def handle_disconnect():
+    # handles client disconnections
     print("[INFO] Client disconnected.")
 
 

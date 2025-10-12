@@ -1,3 +1,4 @@
+
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -11,7 +12,7 @@ import time
 import matplotlib.pyplot as plt
 
 def define_model(num_classes=2):
-    #model architecture
+    # defines the model architecture
     model = resnet50(weights=None)
     num_ftrs = model.fc.in_features
     model.fc = nn.Linear(num_ftrs, num_classes)
@@ -27,6 +28,7 @@ transform = transforms.Compose([
 ])
 
 def get_accuracy(loader, model, device):
+    # calculates the accuracy of the model
     correct = 0
     total = 0
     with torch.no_grad():
@@ -40,6 +42,7 @@ def get_accuracy(loader, model, device):
     return 100 * correct / total
 
 def plot_and_save_graphs(train_loss, val_loss, val_acc, epochs, output_prefix="training_plots"):
+    # plots and saves the training graphs
     output_dir = "plots"
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
@@ -74,6 +77,7 @@ def plot_and_save_graphs(train_loss, val_loss, val_acc, epochs, output_prefix="t
     
 #training setup
 if __name__ == "__main__":
+    # parse command-line arguments
     if len(sys.argv) != 5:
         print("Usage: python continue_training.py <path_to_input_model.pth> <path_to_data_dir> <num_epochs> <path_to_output_model.pth>")
         print("       <path_to_data_dir> should contain 'train' and 'val' subdirectories.")
@@ -85,9 +89,11 @@ if __name__ == "__main__":
     output_model_path = sys.argv[4]
     report_path = "validation_report.txt"
 
+    # set device to cuda or cpu
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
 
+    # load the dataset
     print("Loading dataset")
     try:
         train_dir = os.path.join(data_dir, 'train')
@@ -111,6 +117,7 @@ if __name__ == "__main__":
         print(f"Error loading data: {e}")
         sys.exit(1)
 
+    # load the model
     print(f"Loading model from {input_model_path}...")
     model = define_model(num_classes=2)
     try:

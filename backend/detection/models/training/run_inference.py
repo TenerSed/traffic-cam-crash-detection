@@ -1,3 +1,5 @@
+
+
 import torch
 import torch.nn as nn
 from torchvision.models import resnet50
@@ -10,7 +12,7 @@ from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
 def define_model(num_classes=2):
-
+    # defines the model architecture
     model = resnet50(weights=None)
     num_ftrs = model.fc.in_features
     model.fc = nn.Linear(num_ftrs, num_classes)
@@ -24,6 +26,7 @@ preprocess = transforms.Compose([
 class_names = ['Accident', 'No Accident']
 
 class ImageHandler(FileSystemEventHandler):
+    # handles new images dropped into a directory
     def __init__(self, model, device, output_dir):
         self.model = model
         self.device = device
@@ -31,11 +34,13 @@ class ImageHandler(FileSystemEventHandler):
         self.processed_files = set()
 
     def on_created(self, event):
+        # called when a new file is created
         if not event.is_directory:
             time.sleep(1)
             self.process_file(event.src_path)
 
     def process_file(self, file_path):
+        # processes a single image file
         try:
             if file_path in self.processed_files:
                 return
@@ -87,6 +92,7 @@ class ImageHandler(FileSystemEventHandler):
             self.processed_files.add(file_path)
 
 if __name__ == "__main__":
+    # parse command-line arguments
     if len(sys.argv) != 3:
         print("Usage: python run_inference.py <path_to_model.pth> <directory_to_watch>")
         sys.exit(1)
@@ -95,6 +101,7 @@ if __name__ == "__main__":
     watch_dir = sys.argv[2]
     output_dir = os.path.join(watch_dir, "processed")
 
+    # create directories if they don't exist
     if not os.path.exists(watch_dir):
         print(f"create dir: {watch_dir}")
         os.makedirs(watch_dir)
@@ -102,9 +109,11 @@ if __name__ == "__main__":
         print(f"create output dir: {output_dir}")
         os.makedirs(output_dir)
 
+    # set device to cuda or cpu
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using: {device}")
 
+    # load the model
     print("loading model...")
     num_classes = 2
     model = define_model(num_classes=num_classes)
@@ -122,6 +131,7 @@ if __name__ == "__main__":
     model.eval() #evaluation mode
     print("Model loaded successfully.")
 
+    # start the watchdog observer
     event_handler = ImageHandler(model, device, output_dir)
     observer = Observer()
     observer.schedule(event_handler, watch_dir, recursive=False)
