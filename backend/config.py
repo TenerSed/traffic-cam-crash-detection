@@ -2,6 +2,13 @@
 Configuration settings for the accident detection backend
 """
 import os
+from dotenv import load_dotenv
+
+# Base directory for backend resources
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Load environment variables from backend/.env if present
+load_dotenv(os.path.join(BASE_DIR, '.env'), override=False)
 
 # Server Configuration
 HOST = '0.0.0.0'
@@ -9,7 +16,7 @@ PORT = 5001
 DEBUG = True
 
 # Model Configuration
-MODEL_PATH = 'detection/models/acc_detect4.pth'
+MODEL_PATH = os.path.join(BASE_DIR, 'detection', 'models', 'acc_detect4.pth')
 CLASS_NAMES = ['Accident', 'No Accident']
 
 # Processing Configuration
@@ -20,9 +27,14 @@ FRAME_THRESHOLD = 20  # Number of consecutive high-confidence frames to trigger 
 UPLOADED_VIDEO_FRAME_RATE = 24  # fps for uploaded videos
 LIVE_STREAM_FRAME_RATE = 8      # fps for live streams
 
-# File Upload Configuration
-UPLOAD_FOLDER = 'uploads'
+# File & Demo Configuration
+UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
+DEMO_FOLDER = os.path.join(BASE_DIR, 'demos')
+EMERGENCY_AUDIO_FOLDER = os.path.join(UPLOAD_FOLDER, 'emergency_audio')
 MAX_UPLOAD_SIZE = 500 * 1024 * 1024  # 500MB
+
+# Public base URL for serving assets (e.g., ElevenLabs audio)
+PUBLIC_BASE_URL = os.getenv('PUBLIC_BASE_URL')
 
 # Predefined Live Streams (Maryland Traffic Cameras)
 LIVE_STREAMS = [

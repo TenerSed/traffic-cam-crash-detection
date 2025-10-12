@@ -3,14 +3,19 @@ Emergency Call Service
 Handles AI-powered emergency dispatch calls using Twilio, ElevenLabs, and Gemini
 """
 import os
+from pathlib import Path
+from uuid import uuid4
 from dotenv import load_dotenv
 import google.generativeai as genai
 from twilio.rest import Client
 from elevenlabs.client import ElevenLabs
 from elevenlabs import save
+from config import PUBLIC_BASE_URL, EMERGENCY_AUDIO_FOLDER
 
 # Load environment variables
-load_dotenv()
+_SERVICE_DIR = Path(__file__).resolve().parent
+_DEFAULT_ENV_PATH = _SERVICE_DIR.parent / ".env"
+load_dotenv(_DEFAULT_ENV_PATH, override=False)
 
 
 class EmergencyCallService:
@@ -31,7 +36,13 @@ class EmergencyCallService:
         # Gemini credentials from environment
         self.gemini_api_key = os.getenv('GEMINI_API_KEY')
         genai.configure(api_key=self.gemini_api_key)
-        self.gemini_model = genai.GenerativeModel('gemini-pro')
+        self.gemini_model_name = os.getenv('GEMINI_MODEL', 'models/gemini-2.5-pro')
+        self.gemini_model = genai.GenerativeModel(self.gemini_model_name)
+
+        # Audio hosting configuration
+        self.public_base_url = PUBLIC_BASE_URL
+        self.emergency_audio_folder = EMERGENCY_AUDIO_FOLDER
+        os.makedirs(self.emergency_audio_folder, exist_ok=True)
 
     def generate_emergency_script(self, crash_data):
         """
@@ -44,22 +55,22 @@ class EmergencyCallService:
             str: Generated emergency script
         """
         prompt = f"""
-You are an AI emergency dispatcher reporting a traffic accident. Generate a brief, professional,
-and urgent emergency dispatch message (2-3 sentences max) with the following details:
+You are scripting a short live phone call between the person answering the phone ("Responder")
+and the AI dispatcher ("Dispatcher"). The Responder answers first, a bit surprised but calm.
+Keep it to exactly three lines:
 
+1. Responder greets after picking up (e.g., "Responder: Hello, this is ...").
+2. Dispatcher immediately delivers the accident alert with the key facts below.
+3. Responder confirms they are dispatching help or asks one quick follow-up question that the
+   Dispatcher answers briefly in the same line.
+
+Crash details to reference:
 - Camera ID: {crash_data.get('camera_id', 'Unknown')}
 - Location: {crash_data.get('location', 'Unknown location')}
 - Detection Confidence: {crash_data.get('confidence', 0):.1f}%
-- Time: {crash_data.get('timestamp', 'Unknown time')}
+- Time Detected: {crash_data.get('timestamp', 'Unknown time')}
 
-The message should:
-1. Be clear and concise
-2. State there's been a traffic accident detected
-3. Provide the location
-4. Mention it was detected by AI camera system
-5. Sound professional and urgent but not panicked
-
-Do not include any markdown, asterisks, or special formatting. Just plain text.
+Tone: urgent, professional, concise. Plain text only, each line prefixed with the speaker name.
 """
 
         try:
@@ -69,8 +80,17 @@ Do not include any markdown, asterisks, or special formatting. Just plain text.
             return script
         except Exception as e:
             print(f"[ERROR] Gemini API error: {e}")
-            # Fallback script
-            return f"This is an automated emergency alert from CrashWatch AI. A traffic accident has been detected at {crash_data.get('location', 'unknown location')} with {crash_data.get('confidence', 0):.1f}% confidence. Please dispatch emergency services immediately."
+            # Fallback conversation
+            location = crash_data.get('location', 'unknown location')
+            confidence = crash_data.get('confidence', 0)
+            timestamp = crash_data.get('timestamp', 'just now')
+            return (
+                "Responder: Hello, this is dispatch, go ahead.\n"
+                "Dispatcher: CrashWatch AI just detected a collision at "
+                f"{location} (camera {crash_data.get('camera_id', 'unknown')}) with {confidence:.1f}% "
+                f"confidence at {timestamp}. Requesting immediate response.\n"
+                "Responder: Copy that, units are being notified now."
+            )
 
     def generate_speech_audio(self, script):
         """
@@ -92,8 +112,8 @@ Do not include any markdown, asterisks, or special formatting. Just plain text.
                 model="eleven_monolingual_v1"
             )
 
-            # Save audio to temporary file
-            audio_path = "/tmp/emergency_call.mp3"
+            filename = f"{uuid4().hex}.mp3"
+            audio_path = os.path.join(self.emergency_audio_folder, filename)
             save(audio, audio_path)
 
             print(f"[INFO] Audio saved to {audio_path}")
@@ -103,7 +123,7 @@ Do not include any markdown, asterisks, or special formatting. Just plain text.
             print(f"[ERROR] ElevenLabs API error: {e}")
             return None
 
-    def make_emergency_call(self, dispatch_number, audio_file_path, crash_data):
+    def make_emergency_call(self, dispatch_number, audio_file_path, crash_data, script=None):
         """
         Use Twilio to make the emergency call
 
@@ -118,15 +138,20 @@ Do not include any markdown, asterisks, or special formatting. Just plain text.
         try:
             print(f"[INFO] Initiating Twilio call to {dispatch_number}...")
 
-            # For demo purposes, we need to host the audio file publicly
-            # In production, you'd upload to S3/cloud storage
-            # For now, we'll use TwiML with <Say> instead of <Play>
+            if audio_file_path and os.path.exists(audio_file_path):
+                if not self.public_base_url:
+                    raise ValueError("PUBLIC_BASE_URL environment variable is not configured.")
 
-            # Generate script for TwiML
-            script = self.generate_emergency_script(crash_data)
+                audio_filename = os.path.basename(audio_file_path)
+                audio_url = f"{self.public_base_url.rstrip('/')}/api/emergency-call/audio/{audio_filename}"
+                twiml_response = f'<Response><Play>{audio_url}</Play></Response>'
+            else:
+                if script is None:
+                    script = self.generate_emergency_script(crash_data)
+                twiml_response = f'<Response><Say voice="alice">{script}</Say></Response>'
 
             call = self.twilio_client.calls.create(
-                twiml=f'<Response><Say voice="alice">{script}</Say></Response>',
+                twiml=twiml_response,
                 to=dispatch_number,
                 from_=self.twilio_phone_number
             )
@@ -168,12 +193,10 @@ Do not include any markdown, asterisks, or special formatting. Just plain text.
         script = self.generate_emergency_script(crash_data)
 
         # Step 2: Generate speech audio with ElevenLabs
-        # Note: For demo, we'll use Twilio's TTS for simplicity
-        # In production, you'd host ElevenLabs audio on a public URL
-        # audio_path = self.generate_speech_audio(script)
+        audio_path = self.generate_speech_audio(script)
 
         # Step 3: Make call with Twilio
-        result = self.make_emergency_call(dispatch_number, None, crash_data)
+        result = self.make_emergency_call(dispatch_number, audio_path, crash_data, script=script)
 
         return result
 

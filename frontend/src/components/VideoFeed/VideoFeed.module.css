@@ -66,16 +66,49 @@
   border: 1px solid rgba(239, 68, 68, 0.4);
 }
 
+.demo {
+  background: rgba(96, 165, 250, 0.18);
+  color: #60a5fa;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+}
+
+.demoActive {
+  background: rgba(56, 189, 248, 0.22);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.demoContainer {
+  border-radius: 0;
+  border-width: 0;
+  cursor: default;
+  height: 100% !important;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  flex: 1 1 auto;
+}
+
+.demoContainer:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 .videoArea {
-  flex: 1;
+  flex: 1 1 auto;
   position: relative;
   background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
 }
 
 .videoFrame {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #000;
 }
 
 .loadingState {
@@ -128,6 +161,68 @@
   background: rgba(74, 222, 128, 0.15);
   border-radius: 4px;
   border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+.playOverlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 26px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 2px solid rgba(255, 69, 0, 0.6);
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.playOverlay:hover {
+  transform: translate(-50%, -50%) scale(1.05);
+  background: rgba(255, 69, 0, 0.85);
+}
+
+.playOverlay:disabled {
+  cursor: wait;
+  background: rgba(0, 0, 0, 0.75);
+  border-color: rgba(255, 69, 0, 0.35);
+  transform: translate(-50%, -50%);
+}
+
+.playIcon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.playLabel {
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+}
+
+.demoError {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: rgba(255, 0, 0, 0.8);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  max-width: 80%;
 }
 
 .predictionOverlay {

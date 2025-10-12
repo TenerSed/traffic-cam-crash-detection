@@ -66,8 +66,14 @@ class CameraService:
         """
         with self.sessions_lock:
             if camera_id in self.camera_sessions:
-                print(f"[INFO] Camera {camera_id} session already exists")
-                return True
+                existing_thread = self.camera_sessions[camera_id].get('thread')
+                if existing_thread and self._is_thread_alive(existing_thread):
+                    print(f"[INFO] Camera {camera_id} session already exists")
+                    return True
+
+                # Clean up stale session data if the thread has stopped
+                print(f"[INFO] Restarting camera session for {camera_id}")
+                del self.camera_sessions[camera_id]
 
             camera_type = self.get_camera_type(camera_id)
 
@@ -226,7 +232,7 @@ class CameraService:
                     'alert': False
                 }, room=camera_id)
 
-        print(f"[INFO] Processing finished for camera {camera_id}")
+            print(f"[INFO] Processing finished for camera {camera_id}")
 
     def _handle_alert_logic(self, camera_id, prediction):
         """Handle stateful alert logic for a camera"""
@@ -267,3 +273,17 @@ class CameraService:
                 session['alert_sent'] = True
 
             session['consecutive_frames'] = consecutive_frames
+
+    @staticmethod
+    def _is_thread_alive(thread):
+        """Compatibility helper to determine if a background thread/greenlet is still running."""
+        try:
+            if hasattr(thread, "is_alive"):
+                return thread.is_alive()
+            if hasattr(thread, "isAlive"):
+                return thread.isAlive()  # noqa: N802 - legacy threading API
+            if hasattr(thread, "dead"):
+                return not thread.dead
+        except Exception:
+            return False
+        return False
