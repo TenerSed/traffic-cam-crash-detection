@@ -93,8 +93,12 @@ const CrashItem = ({ crash, index, dispatchNumber, onCallDispatch }) => {
   );
 };
 
-export const CrashPanel = ({ crashes, mode = "demo" }) => {
-  const [dispatchNumber, setDispatchNumber] = useState("");
+export const CrashPanel = ({
+  crashes,
+  mode = "demo",
+  dispatchNumber = "",
+  onDispatchNumberChange,
+}) => {
   const [numberError, setNumberError] = useState("");
 
   const blockedNumbers = [
@@ -104,7 +108,7 @@ export const CrashPanel = ({ crashes, mode = "demo" }) => {
 
   const handleNumberChange = (e) => {
     const value = e.target.value.replace(/[^0-9]/g, ""); // Only allow digits
-    setDispatchNumber(value);
+    onDispatchNumberChange?.(value);
 
     // Check if it's a blocked number
     const normalizedValue = value.replace(/[\s\-\(\)]/g, "");
@@ -121,22 +125,31 @@ export const CrashPanel = ({ crashes, mode = "demo" }) => {
     }
   };
 
-  const handleCallDispatch = async (crash, phoneNumber) => {
-    try {
-      const response = await axios.post(`${API_ENDPOINTS.backend.local}/api/emergency-call`, {
-        camera_id: crash.stream_id || "demo",
-        location: crash.location,
-        confidence: crash.confidence || 95.0,
-        timestamp: new Date(crash.timestamp).toLocaleString(),
-        dispatch_number: `+1${phoneNumber}`,
-      });
+  const getNormalizedLocation = (crash) => {
+    const label = (crash.location || "").toLowerCase();
+    if (label.includes("clip 1")) return "Alaskan Way and S Atlantic St";
+    if (label.includes("clip 2")) return "Moore Street and Green Road";
+    return crash.location;
+  };
 
+  const handleCallDispatch = async (crash, phoneNumber) => {
+    const destination = `+1${phoneNumber}`;
+    const payload = {
+      destination,
+      camera_id: crash.stream_id || crash.key || "demo",
+      location: getNormalizedLocation(crash),
+      confidence: crash.confidence || 95,
+      timestamp: crash.timestamp || new Date().toISOString(),
+    };
+
+    try {
+      const response = await axios.post(`${API_ENDPOINTS.backend.local}/voice/demo-call`, payload);
       return response.data;
     } catch (error) {
       console.error("Emergency call failed:", error);
       return {
         success: false,
-        message: error.response?.data?.message || "Call failed"
+        message: error.response?.data?.message || "Call failed",
       };
     }
   };
@@ -166,7 +179,7 @@ export const CrashPanel = ({ crashes, mode = "demo" }) => {
               type="tel"
               className={`${styles.phoneInput} ${numberError ? styles.inputError : ""}`}
               placeholder="(555) 123-4567"
-              value={dispatchNumber}
+              value={dispatchNumber || ""}
               onChange={handleNumberChange}
               maxLength={10}
             />

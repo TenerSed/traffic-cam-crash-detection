@@ -16,7 +16,7 @@ from config import (
 
 # Import modules
 from services import CameraService
-from routes import create_api_blueprint
+from routes import create_api_blueprint, voice_bp
 from sockets import register_socket_events
 
 
@@ -46,6 +46,7 @@ def create_app():
     # Register API routes
     api_blueprint = create_api_blueprint(camera_service, socketio)
     app.register_blueprint(api_blueprint)
+    app.register_blueprint(voice_bp)
 
     # Register WebSocket events
     register_socket_events(socketio, camera_service)
