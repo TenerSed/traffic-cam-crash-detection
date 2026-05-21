@@ -154,6 +154,9 @@ def trigger_demo_call():
     if not destination:
         return jsonify({'success': False, 'error': 'destination required'}), 400
 
+    if not emergency_call_service.twilio_client:
+        return jsonify({'success': False, 'error': 'Twilio credentials not configured'}), 500
+
     if not emergency_call_service.twilio_phone_number:
         return jsonify({'success': False, 'error': 'Twilio phone number not configured'}), 500
 

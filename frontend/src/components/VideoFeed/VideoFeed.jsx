@@ -10,13 +10,14 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
   const { videoUrl, isConnected, latestPrediction, isAlerted: hookIsAlerted } = useStreamConnection(
     stream.id,
     streamType,
-    onCrashDetected
+    onCrashDetected,
+    stream
   );
 
   // Use the alerted status from the hook (real-time from backend)
   const alertStatus = isAlerted || hookIsAlerted;
 
-  // Setup HLS video player when URL changes
+  // Setup HLS video player when URL changes (live streams only)
   useEffect(() => {
     if (!videoUrl || !videoRef.current || streamType !== "live") {
       return;
@@ -42,7 +43,7 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
       hls.attachMedia(video);
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        console.log(`✅ HLS stream loaded for ${stream.id}`);
+        console.log(`HLS stream loaded for ${stream.id}`);
         video.play().catch(err => {
           console.error(`Failed to autoplay ${stream.id}:`, err);
         });
@@ -50,7 +51,7 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
 
       hls.on(Hls.Events.ERROR, (event, data) => {
         if (data.fatal) {
-          console.error(`❌ Fatal HLS error for ${stream.id}:`, data);
+          console.error(`Fatal HLS error for ${stream.id}:`, data);
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
               console.log("Network error, trying to recover...");
@@ -88,6 +89,42 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
     };
   }, [videoUrl, stream.id, streamType]);
 
+  const renderVideoArea = () => {
+    if (streamType === "live" && videoUrl) {
+      return (
+        <video
+          ref={videoRef}
+          className={styles.videoFrame}
+          autoPlay
+          muted
+          playsInline
+        />
+      );
+    }
+
+    if (streamType === "demo" && videoUrl) {
+      return (
+        <video
+          ref={videoRef}
+          className={styles.videoFrame}
+          src={videoUrl}
+          autoPlay
+          muted
+          playsInline
+          loop
+          onError={(e) => console.error(`Demo video error for ${stream.id}:`, e)}
+        />
+      );
+    }
+
+    return (
+      <div className={styles.loadingState}>
+        <div className={styles.loader}></div>
+        <span>CONNECTING...</span>
+      </div>
+    );
+  };
+
   return (
     <div
       className={`${styles.container} ${alertStatus ? styles.alerted : ""}`}
@@ -101,20 +138,7 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
       </div>
 
       <div className={styles.videoArea}>
-        {streamType === "live" && videoUrl ? (
-          <video
-            ref={videoRef}
-            className={styles.videoFrame}
-            autoPlay
-            muted
-            playsInline
-          />
-        ) : (
-          <div className={styles.loadingState}>
-            <div className={styles.loader}></div>
-            <span>CONNECTING...</span>
-          </div>
-        )}
+        {renderVideoArea()}
 
         {/* Prediction overlay */}
         {latestPrediction && (
@@ -123,7 +147,7 @@ export const VideoFeed = ({ stream, streamType, onCrashDetected, onSelect, isAle
               {latestPrediction.label}
             </span>
             <span className={styles.predictionConfidence}>
-              {(latestPrediction.confidence * 100).toFixed(1)}%
+              {latestPrediction.confidence.toFixed(1)}%
             </span>
           </div>
         )}

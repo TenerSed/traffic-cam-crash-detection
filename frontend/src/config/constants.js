@@ -13,7 +13,7 @@ export const API_ENDPOINTS = {
   },
   aiService: {
     local: "http://0.0.0.0:5001",
-    production: "http://localhost:5053",
+    production: "https://crashwatch-backend.onrender.com",
   },
 };
 

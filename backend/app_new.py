@@ -54,18 +54,12 @@ def create_app():
     # Create upload folder if it doesn't exist
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-    # Start live stream cameras on first request
-    @app.before_request
-    def start_live_streams():
-        """Start all live stream cameras before first request"""
-        camera_service.start_all_live_streams()
-
-    return app, socketio
+    return app, socketio, camera_service
 
 
 def main():
     """Main entry point"""
-    app, socketio = create_app()
+    app, socketio, camera_service = create_app()
 
     print("=" * 60)
     print("Accident Detection Backend Server")
@@ -74,6 +68,9 @@ def main():
     print(f"WebSocket endpoint: ws://{HOST}:{PORT}")
     print(f"API endpoint: http://{HOST}:{PORT}/api")
     print("=" * 60)
+
+    # Start live stream cameras before the server begins accepting requests
+    camera_service.start_all_live_streams()
 
     # Run the server
     socketio.run(

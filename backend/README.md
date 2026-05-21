@@ -52,8 +52,11 @@ This backend is a Flask application that uses a machine learning model to detect
     # ElevenLabs
     ELEVENLABS_API_KEY=your_elevenlabs_api_key
 
-    # Google Generative AI
-    GOOGLE_API_KEY=your_google_api_key
+    # Google Generative AI (Gemini)
+    GEMINI_API_KEY=your_google_api_key
+
+    # ElevenLabs voice (get a Voice ID from elevenlabs.io/voice-lab)
+    ELEVENLABS_VOICE_ID=your_elevenlabs_voice_id
 
     # The public URL of this server (for Twilio webhooks)
     PUBLIC_BASE_URL=http://your-ngrok-or-public-url.io

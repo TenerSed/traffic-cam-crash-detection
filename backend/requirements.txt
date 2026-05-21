@@ -9,7 +9,6 @@ torch
 torchvision
 jupyter
 matplotlib
-generativeai
 twilio==9.0.0
 elevenlabs==1.8.0
 google-generativeai==0.3.2

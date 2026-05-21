@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { VideoFeed } from "../components/VideoFeed/VideoFeed";
 import { apiService } from "../services/api.service";
 import { formatCrashEvent } from "../utils/formatters";
@@ -11,8 +11,6 @@ export const MonitoringView = ({ streamType, onCrashEvent }) => {
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [viewMode, setViewMode] = useState("grid");
   const [currentPage, setCurrentPage] = useState(0);
-
-  const previousCrashes = useRef([]);
 
   const isDemo = streamType === "demo";
   const CAMERAS_PER_PAGE = isDemo ? 1 : 2;

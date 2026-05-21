@@ -2,34 +2,37 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./Home.module.css";
 
+const CAPABILITIES = [
+  {
+    title: "Multi-Stream Processing",
+    detail: "Process hundreds of video feeds simultaneously with distributed AI",
+  },
+  {
+    title: "Collision Pattern Recognition",
+    detail: "Identify T-bone, rear-end, head-on, and rollover crashes",
+  },
+  {
+    title: "Emergency Dispatch Integration",
+    detail: "Direct API connection to 911 systems with location data",
+  },
+];
+
+const STATS = [
+  { value: "24/7", label: "Monitoring" },
+  { value: "<3s", label: "Detection Time" },
+  { value: "99.8%", label: "Accuracy" },
+];
+
 export const Home = () => {
   const navigate = useNavigate();
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const stats = [
-    { value: "24/7", label: "Monitoring" },
-    { value: "<3s", label: "Detection Time" },
-    { value: "99.8%", label: "Accuracy" },
-  ];
-
-  const capabilities = [
-    {
-      title: "Multi-Stream Processing",
-      detail: "Process hundreds of video feeds simultaneously with distributed AI",
-    },
-    {
-      title: "Collision Pattern Recognition",
-      detail: "Identify T-bone, rear-end, head-on, and rollover crashes",
-    },
-    {
-      title: "Emergency Dispatch Integration",
-      detail: "Direct API connection to 911 systems with location data",
-    },
-  ];
+  const stats = STATS;
+  const capabilities = CAPABILITIES;
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % capabilities.length);
+      setActiveIndex((prev) => (prev + 1) % CAPABILITIES.length);
     }, 3000);
     return () => clearInterval(interval);
   }, []);

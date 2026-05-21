@@ -26,19 +26,33 @@ class EmergencyCallService:
         self.twilio_account_sid = os.getenv('TWILIO_ACCOUNT_SID')
         self.twilio_auth_token = os.getenv('TWILIO_AUTH_TOKEN')
         self.twilio_phone_number = os.getenv('TWILIO_PHONE_NUMBER')
-        self.twilio_client = Client(self.twilio_account_sid, self.twilio_auth_token)
+        if self.twilio_account_sid and self.twilio_auth_token:
+            self.twilio_client = Client(self.twilio_account_sid, self.twilio_auth_token)
+        else:
+            self.twilio_client = None
+            print("[WARNING] Twilio credentials not configured. Emergency calls are disabled.")
 
         # ElevenLabs credentials from environment
         self.elevenlabs_api_key = os.getenv('ELEVENLABS_API_KEY')
         self.elevenlabs_voice_id = os.getenv('ELEVENLABS_VOICE_ID')
+        if not self.elevenlabs_voice_id:
+            print("[WARNING] ELEVENLABS_VOICE_ID not set. TTS audio generation is disabled.")
         self.elevenlabs_model = os.getenv('ELEVENLABS_MODEL', 'eleven_turbo_v2')
-        self.elevenlabs_client = ElevenLabs(api_key=self.elevenlabs_api_key)
+        if self.elevenlabs_api_key:
+            self.elevenlabs_client = ElevenLabs(api_key=self.elevenlabs_api_key)
+        else:
+            self.elevenlabs_client = None
+            print("[WARNING] ELEVENLABS_API_KEY not configured. TTS audio generation is disabled.")
 
         # Gemini credentials from environment
         self.gemini_api_key = os.getenv('GEMINI_API_KEY')
-        genai.configure(api_key=self.gemini_api_key)
-        self.gemini_model_name = os.getenv('GEMINI_MODEL', 'models/gemini-2.5-flash-lite')
-        self.gemini_model = genai.GenerativeModel(self.gemini_model_name)
+        if self.gemini_api_key:
+            genai.configure(api_key=self.gemini_api_key)
+            self.gemini_model_name = os.getenv('GEMINI_MODEL', 'models/gemini-2.5-flash-lite')
+            self.gemini_model = genai.GenerativeModel(self.gemini_model_name)
+        else:
+            self.gemini_model = None
+            print("[WARNING] GEMINI_API_KEY not configured. AI dispatcher scripts are disabled.")
 
         # Audio hosting configuration
         self.public_base_url = PUBLIC_BASE_URL
@@ -67,6 +81,8 @@ Tone: urgent, professional, concise. Plain text only, each line prefixed with th
 """
 
         try:
+            if not self.gemini_model:
+                raise RuntimeError("Gemini model not configured")
             response = self.gemini_model.generate_content(prompt)
             script = response.text.strip()
             print(f"[INFO] Generated emergency script: {script}")
@@ -115,6 +131,8 @@ Dispatcher reply (plain text, no speaker label):
 """
 
         try:
+            if not self.gemini_model:
+                raise RuntimeError("Gemini model not configured")
             response = self.gemini_model.generate_content(prompt)
             dispatcher_text = response.text.strip()
             print(f"[INFO] Dispatcher reply: {dispatcher_text}")
@@ -138,6 +156,11 @@ Dispatcher reply (plain text, no speaker label):
             str: Path to generated audio file
         """
         try:
+            if not self.elevenlabs_client:
+                raise RuntimeError("ElevenLabs client not configured")
+            if not self.elevenlabs_voice_id:
+                raise RuntimeError("ELEVENLABS_VOICE_ID not set")
+
             print(f"[INFO] Generating speech with ElevenLabs...")
 
             # Generate audio using ElevenLabs
@@ -171,6 +194,9 @@ Dispatcher reply (plain text, no speaker label):
             dict: Call status and details
         """
         try:
+            if not self.twilio_client:
+                raise RuntimeError("Twilio client not configured. Set TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.")
+
             print(f"[INFO] Initiating Twilio call to {dispatch_number}...")
 
             if audio_file_path and os.path.exists(audio_file_path):

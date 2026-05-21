@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import styles from "./CrashPanel.module.css";
 import { formatLogTime } from "../../utils/formatters";
-import { API_ENDPOINTS } from "../../config/constants";
+import { apiService } from "../../services/api.service";
 
 const CrashItem = ({ crash, index, dispatchNumber, onCallDispatch }) => {
   const [isExpanded, setIsExpanded] = useState(index === 0);
@@ -111,7 +111,7 @@ export const CrashPanel = ({
     onDispatchNumberChange?.(value);
 
     // Check if it's a blocked number
-    const normalizedValue = value.replace(/[\s\-\(\)]/g, "");
+    const normalizedValue = value.replace(/[\s\-()/]/g, "");
     const isBlocked = blockedNumbers.some(blocked =>
       normalizedValue.includes(blocked) || normalizedValue.startsWith(blocked)
     );
@@ -143,7 +143,7 @@ export const CrashPanel = ({
     };
 
     try {
-      const response = await axios.post(`${API_ENDPOINTS.backend.local}/voice/demo-call`, payload);
+      const response = await axios.post(`${apiService.getBackendURL()}/voice/demo-call`, payload);
       return response.data;
     } catch (error) {
       console.error("Emergency call failed:", error);
